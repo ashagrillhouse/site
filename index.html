@@ -42,6 +42,61 @@
 <body>
 
 
+   <!-- The Sticky Header -->
+    <header id="main-header">
+        <div class="logo-container">
+            <!-- PNG Logo on the left -->
+            <img src="images/icon.png" alt="Company Logo" class="logo-img">
+        </div>
+
+        <!-- Navigation on the right -->
+        <nav class="nav-links">
+            <a href="#header" class="nav-item">Top</a>
+            <a href="#about" class="nav-item">About</a>
+            <a href="#gallery" class="nav-item">Gallery</a>
+             <a href="#owner" class="nav-item">Owner</a>
+             <a href="#partners" class="nav-item">Partner</a>
+             <a href="#contact" class="nav-item">Contact</a>
+            <a href="#rating_section" class="nav-item">Rating</a>
+        </nav>
+    </header>
+
+
+    <script>
+document.addEventListener("DOMContentLoaded", function() {
+    const header = document.getElementById("main-header");
+    const sections = document.querySelectorAll("section");
+    const navLinks = document.querySelectorAll(".nav-item");
+
+    window.addEventListener("scroll", () => {
+        // 1. Show header only after scrolling down 100px
+        if (window.scrollY > 100) {
+            header.classList.add("visible");
+        } else {
+            header.classList.remove("visible");
+        }
+
+        // 2. Check which section is on screen to highlight the link
+        let currentSectionId = "";
+
+        sections.forEach((section) => {
+            const sectionTop = section.offsetTop;
+            // Subtracting 120 offsets the height of the sliding header
+            if (window.scrollY >= sectionTop - 120) {
+                currentSectionId = section.getAttribute("id");
+            }
+        });
+
+        // 3. Update the active class on the navigation links
+        navLinks.forEach((link) => {
+            link.classList.remove("active");
+            if (link.getAttribute("href") === "#" + currentSectionId) {
+                link.classList.add("active");
+            }
+        });
+    });
+});
+</script>
 
 
     <!-- Header with Banner -->
@@ -61,6 +116,18 @@
                 <p>Postoffice Daspara Muragachha Nadia</p>
                 <p>Biggyan Das | 9932134803</p>
                 <p>Expert Craftsmanship in Iron Gates, Railings & Grill Work Since 2015</p>
+
+                <!-- Add this block right under your text -->
+                <div class="action-buttons">
+                    <a href="tel:+919932134803" class="btn call-btn">
+                        📞 Call Us
+                    </a>
+                    <a href="https://wa.me/919932134803?text=Hi" target="_blank" class="btn whatsapp-btn">
+                        💬 WhatsApp
+                    </a>
+                </div>
+
+
             </div>
 
             <div class='icon_banner'>
