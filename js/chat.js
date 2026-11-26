@@ -102,10 +102,312 @@ function addMessage(text, type, time = getTime(), date = getDate()) {
     chatBody.scrollTop = chatBody.scrollHeight;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Global file list outside the function
+const files = [
+    "index.html",
+"gallery.html",
+"old_index.html",
+"receipt.html",
+];
+
+
+/**
+ * Condenses a long paragraph into a short, meaningful summary.
+ * Works offline and supports English, Bengali, and Hindi text.
+ */
+function summarizeText(longText, maxSentences = 2) {
+    const clean = String(longText || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+
+    // 1. Split into sentences while preserving punctuation (. ! ? ।)
+    const sentences = (clean.match(/[^.!?।\n]+[.!?।]+|[^.!?।\n]+$/g) || [])
+    .map((s) => s.trim())
+    .filter((s) => s.split(/\s+/).length >= 3);
+
+    // Return as-is if the paragraph is already short
+    if (sentences.length <= maxSentences) {
+        return sentences.join(" ") || clean;
+    }
+
+    // 2. Common filler words to ignore when scoring importance
+    const stopWords = new Set([
+        "the", "is", "are", "was", "were", "a", "an", "and", "or", "but",
+        "in", "on", "at", "to", "for", "of", "with", "by", "as", "it",
+        "this", "that", "these", "those", "we", "our", "you", "your", "from",
+        "have", "has", "had", "be", "been", "also", "very", "just", "not",
+        "और", "का", "के", "की", "को", "में", "से", "है", "हैं", "हम", "यह", "भी",
+        "এবং", "ও", "এর", "কে", "তে", "হয়", "করে", "আমরা", "এই", "যে", "থেকে"
+    ]);
+
+    const getWords = (str) =>
+    str
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 1 && !stopWords.has(w));
+
+    // 3. Calculate word frequency across the full paragraph
+    const freqMap = new Map();
+    for (const sentence of sentences) {
+        for (const word of getWords(sentence)) {
+            freqMap.set(word, (freqMap.get(word) || 0) + 1);
+        }
+    }
+
+    // 4. Score each sentence by keyword density, opening position, and factual numbers
+    const scored = sentences.map((sentence, index) => {
+        const words = getWords(sentence);
+        if (words.length === 0) return { sentence, index, score: 0 };
+
+        let score = words.reduce((sum, w) => sum + (freqMap.get(w) || 0), 0);
+        score = score / Math.sqrt(words.length); // Normalize for sentence length
+
+        if (index === 0) score *= 1.15;          // Opening sentence usually states the main point
+        if (/\d/.test(sentence)) score *= 1.15;  // Boost sentences with dates, phone numbers, or prices
+
+        return { sentence, index, score };
+    });
+
+    // 5. Pick top N sentences and restore their original reading order
+    return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxSentences)
+    .sort((a, b) => a.index - b.index)
+    .map((item) => item.sentence)
+    .join(" ");
+}
+
+async function botReply(text) {
+    const query = String(text || "").trim();
+    if (!query) return;
+
+    // Let your existing getBotAnswer() handle greetings directly
+    if (/\b(hi|hello|hey|namaste|namaskar|good morning|good afternoon|good evening|নমস্কার|হ্যালো|नमस्ते)\b/i.test(query)) {
+        getBotAnswer(query);
+        return;
+    }
+
+    // Search your website files if MiniSearch is loaded
+    if (typeof MiniSearch !== "undefined") {
+        try {
+            if (!botReply._initPromise) {
+                botReply._initPromise = (async () => {
+                    const headingTags = new Set(["H1", "H2", "H3", "H4", "H5", "H6"]);
+                    const blockTags = new Set([
+                        "P", "DIV", "SECTION", "ARTICLE", "HEADER", "FOOTER", "MAIN", "ASIDE",
+                        "UL", "OL", "TABLE", "TR", "BLOCKQUOTE", "PRE", "HR", "ADDRESS"
+                    ]);
+                    const noisePattern = /^(loading|total visit|view site in|view on|click to|typing|average rating|information details|english\s+বাংলা)/i;
+                    const stopWords = new Set([
+                        "what", "is", "are", "the", "a", "an", "in", "on", "of", "to", "for",
+                        "how", "can", "you", "your", "tell", "me", "about", "do", "does",
+                        "where", "who", "when", "please", "give", "show", "have", "with", "and",
+                        "की", "क्या", "है", "हैं", "का", "के", "को", "में", "कहाँ", "कौन",
+                        "কী", "কি", "হয়", "এর", "কে", "কোথায়", "কখন"
+                    ]);
+                    const parser = new DOMParser();
+
+                    const texts = await Promise.all(
+                        files.map(async (filePath) => {
+                            try {
+                                const res = await fetch(filePath);
+                                if (!res.ok) return "";
+                                const raw = await res.text();
+                                let extracted = "";
+
+                                if (!/<[a-z][\s\S]*>/i.test(raw)) {
+                                    extracted = raw;
+                                } else {
+                                    const doc = parser.parseFromString(raw, "text/html");
+                                    doc.querySelectorAll(
+                                        "script, style, noscript, iframe, svg, template, meta, link, title, nav, button, select, option, input, textarea, .weather-box, .rating-box, .footer_table, .default_chat_msg"
+                                    ).forEach((el) => el.remove());
+
+                                    const walk = (node) => {
+                                        if (node.nodeType === Node.TEXT_NODE) {
+                                            extracted += node.textContent.replace(/\s+/g, " ");
+                                            return;
+                                        }
+                                        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+                                        const tag = node.tagName;
+                                        if (tag === "BR") {
+                                            extracted += "\n";
+                                        } else if (tag === "TD" || tag === "TH") {
+                                            node.childNodes.forEach(walk);
+                                            extracted += " ";
+                                        } else if (headingTags.has(tag) || blockTags.has(tag) || tag === "LI") {
+                                            extracted += "\n\n";
+                                            node.childNodes.forEach(walk);
+                                            extracted += "\n\n";
+                                        } else {
+                                            node.childNodes.forEach(walk);
+                                        }
+                                    };
+
+                                    walk(doc.body || doc.documentElement);
+                                }
+
+                                return extracted
+                                .replace(/\r\n/g, "\n")
+                                .split("\n")
+                                .map((line) =>
+                                line
+                                .replace(/\(click to [^)]+\)/gi, "")
+                                .replace(/[^\p{L}\p{M}\p{N}\s.,!?।%+\-*/():@]/gu, " ")
+                                .replace(/\s+/g, " ")
+                                .replace(/\s+([.,!?।:])/g, "$1")
+                                .replace(/([,!?।])([^\s\d.,!?।])/g, "$1 $2")
+                                .replace(/^[^\p{L}\p{N}(+]+|[^\p{L}\p{N}.!?।)%]+$/gu, "")
+                                .trim()
+                        )
+                        .filter((line) => {
+                            if (!line || !/\p{L}/u.test(line)) return false;
+                            if (noisePattern.test(line)) return false;
+                            const words = line.split(/\s+/);
+                            return words.length >= 2 || /^(ধন্যবাদ|धन्यवाद)$/u.test(line);
+                        })
+                        .join("\n\n");
+                            } catch {
+                                return "";
+                            }
+                        })
+                );
+
+                const rawChunks = texts
+                .filter(Boolean)
+                .join("\n\n")
+                .split(/\n{2,}/)
+                .map((c) => c.trim())
+                .filter((c) => c.length > 15);
+
+                const documents = [];
+                for (let i = 0; i < rawChunks.length; i++) {
+                    const current = rawChunks[i];
+                    const next = rawChunks[i + 1];
+                    const isHeading = current.split(/\s+/).length <= 6 && !/[.!?।]$/.test(current);
+
+                    if (isHeading && next) {
+                        documents.push({ id: documents.length + 1, text: `${current}: ${next}` });
+                        i++;
+                    } else {
+                        documents.push({ id: documents.length + 1, text: current });
+                    }
+                }
+
+                const tokenize = (str) =>
+                str
+                .toLowerCase()
+                .split(/[^\p{L}\p{N}]+/u)
+                .filter((w) => w.length > 1 && !stopWords.has(w));
+
+                const index = new MiniSearch({
+                    fields: ["text"],
+                    storeFields: ["text"],
+                    tokenize,
+                    searchOptions: {
+                        tokenize,
+                        fuzzy: 0.25,
+                        prefix: true,
+                        combineWith: "OR"
+                    }
+                });
+
+                index.addAll(documents);
+                return index;
+                })();
+            }
+
+            const siteIndex = await botReply._initPromise;
+            const matches = siteIndex.search(query);
+
+            if (matches.length > 0 && matches[0].score >= 1.5) {
+                // const reply = matches
+                // .slice(0, 2)
+                // .map((m) => m.text)
+                // .join("\n\n");
+
+                const rawReply = matches
+                .slice(0, 2)
+                .map((m) => m.text)
+                .join(" ");
+
+                const shortReply = summarizeText(rawReply, 2);
+
+                addMessage(reply, "bot");
+                saveMessage(reply, "bot");
+                return;
+            }
+        } catch (err) {
+            console.log("Fallback to custom replies:", err);
+        }
+    }
+
+    // Fallback to your existing getBotAnswer(text) for custom replies
+    getBotAnswer(query);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* =======================
  *   BOT REPLY
  * ======================= */
-function botReply(text) {
+function getBotAnswer(text) {
     const userText = text.toLowerCase().trim();
 
     let reply = "Thank you for contacting Asha Grill House! 👷‍♂️ How can I help you today?";
@@ -191,6 +493,19 @@ function botReply(text) {
     addMessage(reply, "bot");
     saveMessage(reply, "bot");
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 /* =======================
