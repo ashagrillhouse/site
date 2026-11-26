@@ -42,52 +42,79 @@
 <body>
 
 
-   <!-- The Sticky Header -->
-    <header id="main-header">
-        <div class="logo-container">
-            <!-- PNG Logo on the left -->
+  <!-- Sticky Header -->
+<header id="main-header">
+    <div class="logo-container">
+        <a href="#header">
             <img src="images/icon.png" alt="Company Logo" class="logo-img">
-        </div>
+        </a>
+    </div>
 
-        <!-- Navigation on the right -->
-        <nav class="nav-links">
-            <a href="#header" class="nav-item">Top</a>
-            <a href="#about" class="nav-item">About</a>
-            <a href="#gallery" class="nav-item">Gallery</a>
-             <a href="#owner" class="nav-item">Owner</a>
-             <a href="#partners" class="nav-item">Partner</a>
-             <a href="#contact" class="nav-item">Contact</a>
-            <a href="#rating_section" class="nav-item">Rating</a>
-        </nav>
-    </header>
+    <!-- Mobile Hamburger Button -->
+    <button id="menu-toggle" class="menu-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <!-- Navigation Links -->
+    <nav id="nav-links" class="nav-links">
+        <a href="#header" class="nav-item">Home</a>
+        <a href="#about" class="nav-item">About</a>
+        <a href="#gallery" class="nav-item">Gallery</a>
+        <a href="#owner" class="nav-item">Owner</a>
+         <a href="#partners" class="nav-item">Partner</a>
+        <a href="#contact" class="nav-item">Contact</a>
+        <a href="#rating_section" class="nav-item">Rating</a>
+    </nav>
+</header>
 
 
     <script>
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     const header = document.getElementById("main-header");
-    const sections = document.querySelectorAll("section");
+    const menuToggle = document.getElementById("menu-toggle");
+    const navLinksContainer = document.getElementById("nav-links");
     const navLinks = document.querySelectorAll(".nav-item");
+    const sections = document.querySelectorAll("section");
 
+    // 1. Mobile Menu Toggle
+    if (menuToggle && navLinksContainer) {
+        menuToggle.addEventListener("click", () => {
+            menuToggle.classList.toggle("open");
+            navLinksContainer.classList.toggle("open");
+        });
+
+        // Close mobile menu when any link is clicked
+        navLinks.forEach((link) => {
+            link.addEventListener("click", () => {
+                menuToggle.classList.remove("open");
+                navLinksContainer.classList.remove("open");
+            });
+        });
+    }
+
+    // 2. Scroll Visibility & Active Link Highlighting
     window.addEventListener("scroll", () => {
-        // 1. Show header only after scrolling down 100px
         if (window.scrollY > 100) {
             header.classList.add("visible");
         } else {
             header.classList.remove("visible");
+            // Also close mobile menu if user scrolls back to top
+            if (menuToggle && navLinksContainer) {
+                menuToggle.classList.remove("open");
+                navLinksContainer.classList.remove("open");
+            }
         }
 
-        // 2. Check which section is on screen to highlight the link
         let currentSectionId = "";
-
         sections.forEach((section) => {
             const sectionTop = section.offsetTop;
-            // Subtracting 120 offsets the height of the sliding header
-            if (window.scrollY >= sectionTop - 120) {
+            if (window.scrollY >= sectionTop - 100) {
                 currentSectionId = section.getAttribute("id");
             }
         });
 
-        // 3. Update the active class on the navigation links
         navLinks.forEach((link) => {
             link.classList.remove("active");
             if (link.getAttribute("href") === "#" + currentSectionId) {
@@ -117,13 +144,13 @@ document.addEventListener("DOMContentLoaded", function() {
                 <p>Biggyan Das | 9932134803</p>
                 <p>Expert Craftsmanship in Iron Gates, Railings & Grill Work Since 2015</p>
 
-                <!-- Add this block right under your text -->
+
                 <div class="action-buttons">
-                    <a href="tel:+919932134803" class="btn call-btn">
-                        📞 Call Us
+                    <a href="tel:+919932134803" class="action-btn call-btn" onclick="playSound('sounds/click.mp3')">
+                        <i class="fas fa-phone-alt"></i> Call Us
                     </a>
-                    <a href="https://wa.me/919932134803?text=Hi" target="_blank" class="btn whatsapp-btn">
-                        💬 WhatsApp
+                    <a href="https://wa.me/919932134803?text=Hi%20Asha%20Grill%20House!" target="_blank" class="action-btn whatsapp-btn" onclick="playSound('sounds/click.mp3')">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
                     </a>
                 </div>
 
