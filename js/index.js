@@ -759,3 +759,17 @@ window.addEventListener("scroll", () => {
     //playSound("sounds/scroll.mp3");
 });
 
+
+
+/////// STOP SCROLL DURING BLUR SCREEN ///////////////////////
+// Inside your openChat() function:
+document.documentElement.classList.add('no-scroll');
+document.body.classList.add('no-scroll');
+
+// Inside your closeChat() function:
+document.documentElement.classList.remove('no-scroll');
+document.body.classList.remove('no-scroll');
+//////////////////////////////////////////////////////////////
+
+
+
